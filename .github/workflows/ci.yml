@@ -1,4 +1,3 @@
-
 name: React CI Pipeline
 
 on:
@@ -40,6 +39,9 @@ jobs:
 
       - name: Run Oxlint
         run: npm run lint
+
+      - name: Run Unit Tests
+        run: npm test
 
       - name: Check dependency vulnerabilities
         run: npm audit --audit-level=high

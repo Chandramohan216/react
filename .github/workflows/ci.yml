@@ -1,3 +1,4 @@
+
 name: React CI Pipeline
 
 on:
@@ -16,9 +17,11 @@ permissions:
 
 concurrency:
   group: react-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+
+  # Job 1: Build and validate React application
   build-and-validate:
     name: Build and Validate
     runs-on: ubuntu-latest
@@ -35,7 +38,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Run Oxlint
         run: npm run lint
@@ -49,6 +52,18 @@ jobs:
       - name: Build React application
         run: npm run build
 
+      - name: Verify build output
+        run: test -f dist/index.html
+
+      - name: Upload React build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Job 2: Scan repository for exposed secrets
   secret-scan:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
@@ -64,3 +79,34 @@ jobs:
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Job 3: Deploy artifact to Ubuntu Nginx server
+  deploy:
+    name: Deploy React to Ubuntu Server
+
+    needs:
+      - build-and-validate
+      - secret-scan
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 15
+
+    steps:
+      - name: Prepare staging directory
+        run: |
+          rm -rf /home/ubuntu/react-deploy-staging
+          mkdir -p /home/ubuntu/react-deploy-staging
+
+      - name: Download React build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: react-dist
+          path: /home/ubuntu/react-deploy-staging
+
+      - name: Verify deployment artifact
+        run: test -f /home/ubuntu/react-deploy-staging/index.html
+
+      - name: Deploy to Nginx
+        run: sudo /usr/local/bin/deploy-react.sh

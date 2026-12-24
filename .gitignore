@@ -1,10 +1,24 @@
-cat >> .gitignore <<'EOF'
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+dist-ssr/
 
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
 
+# Logs
+logs/
+*.log
+npm-debug.log*
+
 # Security scan reports
 security-reports/
-EOF
+
+# Editor files
+.vscode/
+.idea/
+.DS_Store

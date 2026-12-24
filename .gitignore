@@ -1,0 +1,10 @@
+cat >> .gitignore <<'EOF'
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Security scan reports
+security-reports/
+EOF

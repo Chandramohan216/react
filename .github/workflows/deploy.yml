@@ -1,0 +1,60 @@
+
+name: React CD Pipeline
+
+on:
+  workflow_run:
+    workflows: ["React CI Pipeline"]
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: react-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy React to Ubuntu Server
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: [self-hosted, Linux, X64]
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Verify runner
+        run: |
+          echo "Runner: $(hostname)"
+          echo "User: $(whoami)"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run dependency audit
+        run: npm audit --audit-level=high
+
+      - name: Build React application
+        run: npm run build
+
+      - name: Deploy to Nginx
+        run: sudo /usr/local/bin/deploy-react.sh

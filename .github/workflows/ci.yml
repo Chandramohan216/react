@@ -100,7 +100,7 @@ jobs:
           mkdir -p /home/ubuntu/react-deploy-staging
 
       - name: Download React build artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: react-dist
           path: /home/ubuntu/react-deploy-staging
